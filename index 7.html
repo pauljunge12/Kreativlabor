@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kreativlabor – Auftragsverwaltung</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:        #f4f3f0;
+      --surface:   #ffffff;
+      --surface2:  #fafaf8;
+      --border:    #e2e0db;
+      --border2:   #ccc9c2;
+      --text:      #1a1916;
+      --muted:     #6b6860;
+      --accent:    #1d4ed8;
+      --accent-lt: #eff4ff;
+      --warn:      #c2410c;
+      --warn-lt:   #fff4ef;
+      --success:   #15803d;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono { font-family: 'DM Mono', monospace; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
+    }
+
+    .lab-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      outline: none;
+      width: 100%;
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .lab-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(29,78,216,0.1);
+      background: var(--surface);
+    }
+    .lab-input::placeholder { color: #aaa9a4; }
+    .lab-input option { background: white; }
+
+    select.lab-input {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b6860' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: white;
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 600;
+      font-size: 0.875rem;
+      border: none;
+      border-radius: 8px;
+      padding: 11px 20px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+      width: 100%;
+    }
+    .btn-primary:hover { background: #2d2c29; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn-ghost:hover { border-color: var(--border2); color: var(--text); background: var(--surface2); }
+
+    .btn-del {
+      background: transparent;
+      color: #c0bcb5;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-del:hover { color: var(--warn); border-color: #f4c4a8; background: var(--warn-lt); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem; font-weight: 500;
+      padding: 3px 9px; border-radius: 4px;
+      letter-spacing: 0.03em;
+    }
+    .badge-print   { background: var(--accent-lt); color: var(--accent); }
+    .badge-problem { background: var(--warn-lt);   color: var(--warn);   }
+
+    .order-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    .order-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); border-color: var(--border2); }
+    .order-card.type-print   { border-left: 3px solid var(--accent); }
+    .order-card.type-problem { border-left: 3px solid var(--warn); }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      display: flex; flex-direction: column;
+    }
+
+    .field-label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem; font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.07em;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+    }
+
+    .header-bar {
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent) 0%, #93a9f5 60%, transparent 100%);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeUp 0.25s ease forwards; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(14px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    #toast { position: fixed; bottom: 24px; right: 24px; z-index: 1000; display: none; }
+    #toast-inner {
+      background: var(--text); color: white;
+      font-family: 'DM Mono', monospace; font-size: 0.78rem;
+      padding: 12px 18px; border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      animation: slideIn 0.2s ease;
+    }
+
+    #empty-state {
+      display: none; flex-direction: column;
+      align-items: center; padding: 52px 24px; text-align: center;
+    }
+    .empty-icon {
+      width: 52px; height: 52px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 13px; display: flex; align-items: center;
+      justify-content: center; font-size: 1.4rem; margin-bottom: 14px;
+    }
+
+    .s1 { animation: fadeUp 0.35s 0.05s ease both; }
+    .s2 { animation: fadeUp 0.35s 0.12s ease both; }
+    .s3 { animation: fadeUp 0.35s 0.19s ease both; }
+
+    #layout { display: flex; flex-direction: column; gap: 24px; }
+
+    .dz-over { border-color: var(--accent) !important; background: var(--accent-lt) !important; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (min-width: 1024px) {
+      #layout { display: grid; grid-template-columns: 2fr 3fr; align-items: start; }
+    }
+
+    /* ── Tabs ── */
+    .tab-bar {
+      display: flex;
+      gap: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px;
+      margin-bottom: 22px;
+    }
+    .tab-btn {
+      flex: 1;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 9px 14px;
+      border: none; border-radius: 7px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.85rem; font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+      color: var(--muted);
+      background: transparent;
+    }
+    .tab-btn.active {
+      background: var(--text);
+      color: white;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .tab-btn:not(.active):hover { background: var(--surface2); color: var(--text); }
+
+    /* STL drop zone */
+    .stl-dz {
+      border: 2px dashed var(--border);
+      border-radius: 10px;
+      padding: 32px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      background: var(--surface2);
+    }
+    .stl-dz:hover, .stl-dz.dz-over { border-color: var(--accent); background: var(--accent-lt); }
+
+    .progress-bar-outer {
+      height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-bar-inner {
+      height: 100%; width: 0%; background: var(--accent); border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header bar -->
+  <div class="header-bar"></div>
+
+  <!-- Header -->
+  <header style="background:var(--surface);border-bottom:1px solid var(--border);">
+    <div style="max-width:1100px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;">
+
+      <div class="s1" style="display:flex;align-items:center;gap:12px;">
+        <div style="width:38px;height:38px;background:var(--text);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 style="font-size:1.15rem;font-weight:700;letter-spacing:-0.02em;line-height:1.1;">Kreativlabor</h1>
+          <div class="mono" style="font-size:0.68rem;color:var(--muted);margin-top:1px;">Schülerprojekt · Auftragsverwaltung</div>
+        </div>
+      </div>
+
+      <div class="s2" style="display:flex;gap:10px;">
+        <div class="stat-pill">
+          <span class="mono" style="font-size:0.62rem;color:var(--muted);margin-bottom:3px;">GESAMT</span>
+          <span id="stat-total" style="font-size:1.3rem;font-weight:700;line-height:1;">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="mono" style="font-size:0.62rem;color:var(--accent);margin-bottom:3px;">AUFTRÄGE</span>
+          <span id="stat-prints" style="font-size:1.3rem;font-weight:700;color:var(--accent);line-height:1;">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="mono" style="font-size:0.62rem;color:#7c3aed;margin-bottom:3px;">STL</span>
+          <span id="stat-stl" style="font-size:1.3rem;font-weight:700;color:#7c3aed;line-height:1;">0</span>
+        </div>
+
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main style="max-width:1100px;margin:0 auto;padding:28px 24px;">
+    <div id="layout" class="s3">
+
+      <!-- Form column -->
+      <div>
+
+        <!-- Tab bar -->
+        <div class="tab-bar s1">
+          <button class="tab-btn active" id="tab-idea" onclick="switchTab('idea')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/></svg>
+            Idee einreichen
+          </button>
+          <button class="tab-btn" id="tab-stl" onclick="switchTab('stl')">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            STL-Datei hochladen
+          </button>
+        </div>
+
+        <!-- ── Panel: Idee einreichen ── -->
+        <div id="panel-idea">
+        <div class="card" style="padding:28px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:22px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>
+            </svg>
+            <h2 style="font-size:1rem;font-weight:600;">Neuen Auftrag einreichen</h2>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:15px;">
+
+            <div>
+              <label class="field-label" for="f-name">Name</label>
+              <input id="f-name" type="text" placeholder="Vorname Nachname" class="lab-input" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <label class="field-label" for="f-class">Klasse</label>
+                <input id="f-class" type="text" placeholder="z. B. 10b" class="lab-input" />
+              </div>
+              <input id="f-type" type="hidden" value="print" />
+            </div>
+
+            <div>
+              <label class="field-label" for="f-email">E-Mail-Adresse</label>
+              <input id="f-email" type="email" placeholder="name@schule.de" class="lab-input" />
+            </div>
+
+            <div>
+              <label class="field-label" for="f-desc" id="desc-label">Projektbeschreibung</label>
+              <textarea id="f-desc" rows="5" class="lab-input"
+                style="resize:vertical;min-height:110px;"
+                placeholder="Material, Abmessungen, Farbe, Stückzahl, besondere Anforderungen …"></textarea>
+            </div>
+
+            <!-- Bild-Upload -->
+            <div>
+              <label class="field-label">Skizze / Bild <span style="font-weight:400;opacity:0.6;">(optional)</span></label>
+              <div id="drop-zone"
+                onclick="document.getElementById('f-image').click()"
+                ondragover="event.preventDefault();this.classList.add('dz-over')"
+                ondragleave="this.classList.remove('dz-over')"
+                ondrop="handleDrop(event)"
+                style="border:2px dashed var(--border);border-radius:8px;padding:18px;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s;background:var(--surface2);">
+                <div id="dz-placeholder">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 8px;display:block;"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div style="font-size:0.82rem;color:var(--muted);">Bild hier ablegen oder <span style="color:var(--accent);font-weight:600;">auswählen</span></div>
+                  <div class="mono" style="font-size:0.67rem;color:#bbb;margin-top:4px;">PNG, JPG, WEBP · max. 5 MB</div>
+                </div>
+                <div id="dz-preview" style="display:none;">
+                  <img id="dz-img" style="max-height:110px;border-radius:6px;margin:0 auto 8px;display:block;object-fit:contain;" />
+                  <div id="dz-name" class="mono" style="font-size:0.7rem;color:var(--muted);"></div>
+                  <button onclick="clearImage(event)" style="margin-top:8px;background:transparent;border:1px solid var(--border);border-radius:5px;padding:3px 10px;font-size:0.72rem;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;">Entfernen</button>
+                </div>
+              </div>
+              <input id="f-image" type="file" accept="image/*" style="display:none;" onchange="handleFileSelect(this.files[0])" />
+            </div>
+
+            <!-- KI-Skizzenvorschlag -->
+            <div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+              <button onclick="toggleAI()" id="ai-toggle-btn"
+                style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surface2);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:0.875rem;font-weight:600;color:var(--text);transition:background 0.15s;">
+                <span style="display:flex;align-items:center;gap:8px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  KI-Skizzenvorschlag generieren
+                </span>
+                <svg id="ai-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transition:transform 0.2s;flex-shrink:0;"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+
+              <div id="ai-panel" style="display:none;padding:16px;border-top:1px solid var(--border);background:var(--surface);">
+                <p style="font-size:0.82rem;color:var(--muted);margin-bottom:12px;line-height:1.55;">
+                  Beschreibe deine Idee – die KI erstellt einen strukturierten Skizzenvorschlag als Grundlage für den 3D-Druck.
+                </p>
+                <textarea id="ai-prompt" rows="3" class="lab-input"
+                  style="resize:none;margin-bottom:10px;"
+                  placeholder="z. B. Ein Halter für mein Handy am Fahrradlenker …"></textarea>
+                <button onclick="generateSketch()" id="ai-btn"
+                  style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--accent);color:white;border:none;border-radius:8px;padding:10px 16px;font-family:'DM Sans',sans-serif;font-size:0.85rem;font-weight:600;cursor:pointer;transition:opacity 0.15s;">
+                  <svg id="ai-spinner" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" style="display:none;animation:spin 0.8s linear infinite;"><path d="M21 12a9 9 0 11-6.219-8.56"/></svg>
+                  <span id="ai-btn-text">Skizzenvorschlag erstellen</span>
+                </button>
+                <div id="ai-result" style="display:none;margin-top:14px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                    <span class="mono" style="font-size:0.67rem;color:var(--accent);letter-spacing:0.06em;">KI-VORSCHLAG</span>
+                    <button onclick="copySketch()" id="copy-btn" style="background:transparent;border:1px solid var(--border);border-radius:5px;padding:3px 10px;font-size:0.72rem;font-family:'DM Mono',monospace;color:var(--muted);cursor:pointer;">Kopieren</button>
+                  </div>
+                  <div id="ai-output"
+                    style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:14px;font-size:0.83rem;line-height:1.7;color:#3a3835;white-space:pre-wrap;max-height:260px;overflow-y:auto;"></div>
+                  <button onclick="useSketchAsDesc()"
+                    style="margin-top:10px;width:100%;background:transparent;border:1px solid var(--accent);border-radius:8px;padding:9px 16px;font-family:'DM Sans',sans-serif;font-size:0.83rem;font-weight:600;color:var(--accent);cursor:pointer;transition:background 0.15s;">
+                    Als Beschreibung übernehmen ↓
+                  </button>
+                </div>
+                <div id="ai-error" style="display:none;margin-top:10px;background:var(--warn-lt);border:1px solid #f4c4a8;border-radius:8px;padding:10px 14px;font-size:0.8rem;color:var(--warn);"></div>
+              </div>
+            </div>
+
+            <div id="form-error" style="display:none;background:var(--warn-lt);border:1px solid #f4c4a8;border-radius:8px;padding:10px 14px;font-size:0.82rem;color:var(--warn);line-height:1.5;"></div>
+
+            <button class="btn-primary" onclick="submitOrder()">Auftrag einreichen</button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:0.8rem;color:var(--muted);line-height:1.6;">
+          <strong style="color:var(--text);font-weight:600;">Hinweis:</strong>
+          Alle Einträge werden lokal im Browser gespeichert und bleiben nach dem Neuladen der Seite erhalten.
+        </div>
+        </div><!-- /panel-idea -->
+
+        <!-- ── Panel: STL hochladen ── -->
+        <div id="panel-stl" style="display:none;">
+        <div class="card" style="padding:28px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <h2 style="font-size:1rem;font-weight:600;">STL-Datei zum Druck einreichen</h2>
+          </div>
+          <p style="font-size:0.82rem;color:var(--muted);margin-bottom:22px;line-height:1.6;">Du hast bereits eine fertige STL-Datei? Lade sie hier hoch und wir drucken sie für dich.</p>
+
+          <div style="display:flex;flex-direction:column;gap:15px;">
+
+            <div>
+              <label class="field-label" for="stl-name">Name</label>
+              <input id="stl-name" type="text" placeholder="Vorname Nachname" class="lab-input" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <label class="field-label" for="stl-class">Klasse</label>
+                <input id="stl-class" type="text" placeholder="z. B. 10b" class="lab-input" />
+              </div>
+              <div>
+                <label class="field-label" for="stl-email">E-Mail-Adresse</label>
+                <input id="stl-email" type="email" placeholder="name@schule.de" class="lab-input" />
+              </div>
+            </div>
+
+            <!-- STL-Datei Upload -->
+            <div>
+              <label class="field-label">STL-Datei <span style="font-weight:400;opacity:0.6;">(erforderlich)</span></label>
+              <div id="stl-drop-zone" class="stl-dz"
+                onclick="document.getElementById('stl-file-input').click()"
+                ondragover="event.preventDefault();this.classList.add('dz-over')"
+                ondragleave="this.classList.remove('dz-over')"
+                ondrop="handleStlDrop(event)">
+                <div id="stl-dz-placeholder">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;display:block;"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  <div style="font-size:0.85rem;color:var(--muted);font-weight:500;">STL hier ablegen oder <span style="color:var(--accent);font-weight:600;">auswählen</span></div>
+                  <div class="mono" style="font-size:0.67rem;color:#bbb;margin-top:5px;">.stl · max. 50 MB</div>
+                </div>
+                <div id="stl-dz-preview" style="display:none;">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 8px;display:block;"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                  <div id="stl-filename" class="mono" style="font-size:0.75rem;color:var(--accent);font-weight:600;margin-bottom:4px;"></div>
+                  <div id="stl-filesize" class="mono" style="font-size:0.67rem;color:var(--muted);"></div>
+                  <div class="progress-bar-outer"><div class="progress-bar-inner" id="stl-progress"></div></div>
+                  <button onclick="clearStlFile(event)" style="margin-top:10px;background:transparent;border:1px solid var(--border);border-radius:5px;padding:3px 12px;font-size:0.72rem;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif;">Entfernen</button>
+                </div>
+              </div>
+              <input id="stl-file-input" type="file" accept=".stl" style="display:none;" onchange="handleStlSelect(this.files[0])" />
+            </div>
+
+            <!-- Druckeinstellungen -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <label class="field-label" for="stl-material">Material</label>
+                <select id="stl-material" class="lab-input">
+                  <option value="">Bitte wählen …</option>
+                  <option value="PLA">PLA (Standard)</option>
+                  <option value="PETG">PETG (belastbar)</option>
+                  <option value="TPU">TPU (flexibel)</option>
+                  <option value="ABS">ABS (hitzebeständig)</option>
+                  <option value="egal">Egal / Empfehlung gewünscht</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="stl-color">Farbe</label>
+                <input id="stl-color" type="text" placeholder="z. B. Schwarz, Weiß …" class="lab-input" />
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div>
+                <label class="field-label" for="stl-count">Stückzahl</label>
+                <input id="stl-count" type="number" min="1" value="1" class="lab-input" />
+              </div>
+              <div>
+                <label class="field-label" for="stl-infill">Infill</label>
+                <select id="stl-infill" class="lab-input">
+                  <option value="15">15 % – leicht</option>
+                  <option value="20" selected>20 % – Standard</option>
+                  <option value="40">40 % – stabil</option>
+                  <option value="60">60 % – sehr stabil</option>
+                  <option value="100">100 % – massiv</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="stl-notes">Anmerkungen <span style="font-weight:400;opacity:0.6;">(optional)</span></label>
+              <textarea id="stl-notes" rows="3" class="lab-input" style="resize:vertical;min-height:80px;"
+                placeholder="Besondere Anforderungen, Deadline, Qualitätsstufe …"></textarea>
+            </div>
+
+            <div id="stl-form-error" style="display:none;background:var(--warn-lt);border:1px solid #f4c4a8;border-radius:8px;padding:10px 14px;font-size:0.82rem;color:var(--warn);line-height:1.5;"></div>
+
+            <button class="btn-primary" onclick="submitStlOrder()">
+              <span id="stl-btn-text">STL-Auftrag einreichen</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px;font-size:0.8rem;color:var(--muted);line-height:1.6;">
+          <strong style="color:var(--text);font-weight:600;">Hinweis:</strong>
+          Die STL-Datei wird <em>nicht</em> hochgeladen — Dateiname und Auftragsdaten werden per E-Mail übermittelt. Bringe die Datei bitte auf einem USB-Stick oder sende sie separat.
+        </div>
+        </div><!-- /panel-stl -->
+
+      </div><!-- /form column -->
+
+      <!-- List column -->
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h2 style="font-size:1rem;font-weight:600;display:flex;align-items:center;gap:8px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+            Auftragsübersicht
+          </h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="filter-select" onchange="renderOrders()"
+              style="font-family:'DM Mono',monospace;font-size:0.73rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:6px 28px 6px 10px;color:var(--text);outline:none;appearance:none;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236b6860' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 8px center;cursor:pointer;transition:border-color 0.15s;">">
+              <option value="all">Alle Aufträge</option>
+              <option value="print">Druckaufträge</option>
+              <option value="stl">STL-Aufträge</option>
+            </select>
+            <button class="btn-ghost" onclick="clearAll()">Alle löschen</button>
+          </div>
+        </div>
+
+        <div id="order-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+
+        <div id="empty-state">
+          <div class="empty-icon">🖨️</div>
+          <div style="font-weight:600;font-size:0.95rem;margin-bottom:6px;">Keine Aufträge vorhanden</div>
+          <div style="font-size:0.82rem;color:var(--muted);">Eingereichte Aufträge erscheinen hier automatisch.</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer style="border-top:1px solid var(--border);margin-top:24px;padding:18px 24px;">
+    <div style="max-width:1100px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <span class="mono" style="font-size:0.7rem;color:var(--muted);">Kreativlabor © 2025 — Schülerprojekt</span>
+      <span class="mono" style="font-size:0.7rem;color:var(--muted);">Aufträge an: <a href="mailto:paul.junge@egn-noh.de" style="color:var(--accent);text-decoration:none;">paul.junge@egn-noh.de</a></span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--success);display:inline-block;"></span>
+        <span class="mono" style="font-size:0.7rem;color:var(--muted);">System aktiv</span>
+      </span>
+    </div>
+  </footer>
+
+  <!-- Toast -->
+  <div id="toast"><div id="toast-inner"></div></div>
+
+  <script>
+    const KEY = 'kreativlabor_v2';
+
+    function getOrders() {
+      try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; }
+    }
+    function saveOrders(o) { localStorage.setItem(KEY, JSON.stringify(o)); }
+
+    function showToast(msg, type = 'ok') {
+      const el = document.getElementById('toast');
+      const inner = document.getElementById('toast-inner');
+      inner.textContent = (type === 'ok' ? '✓  ' : '↯  ') + msg;
+      inner.style.background = type === 'ok' ? 'var(--text)' : 'var(--warn)';
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 3000);
+    }
+
+    function fmt(ts) {
+      return new Date(ts).toLocaleString('de-DE', {
+        day:'2-digit', month:'2-digit', year:'numeric',
+        hour:'2-digit', minute:'2-digit'
+      });
+    }
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function updateStats() {
+      const o = getOrders();
+      document.getElementById('stat-total').textContent  = o.length;
+      document.getElementById('stat-prints').textContent = o.filter(x => x.type==='print').length;
+      document.getElementById('stat-stl').textContent    = o.filter(x => x.type==='stl').length;
+    }
+
+    function renderOrders() {
+      const orders   = getOrders();
+      const filter   = document.getElementById('filter-select').value;
+      const list     = document.getElementById('order-list');
+      const empty    = document.getElementById('empty-state');
+      const filtered = filter === 'all' ? orders : orders.filter(o => o.type === filter);
+
+      list.innerHTML = '';
+
+      if (filtered.length === 0) {
+        empty.style.display = 'flex';
+      } else {
+        empty.style.display = 'none';
+        [...filtered].reverse().forEach(order => {
+          const div = document.createElement('div');
+          const isStl = order.type === 'stl';
+          div.className = `order-card fade-in type-print`;
+          if (isStl) div.style.borderLeftColor = '#7c3aed';
+
+          const printIcon = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>`;
+          const stlIcon  = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>`;
+
+          const badgeStyle = isStl
+            ? 'background:#f3f0ff;color:#7c3aed;'
+            : 'background:var(--accent-lt);color:var(--accent);';
+          const badgeLabel = isStl ? 'STL-AUFTRAG' : 'DRUCKAUFTRAG';
+          const icon       = isStl ? stlIcon : printIcon;
+
+          div.innerHTML = `
+            <div style="display:flex;align-items:flex-start;gap:12px;">
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;">
+                  <span class="badge" style="${badgeStyle}">${icon} ${badgeLabel}</span>
+                  <span class="mono" style="font-size:0.68rem;color:var(--muted);">${fmt(order.ts)}</span>
+                </div>
+                <div style="font-weight:600;font-size:0.95rem;margin-bottom:2px;">${esc(order.name)}</div>
+                <div class="mono" style="font-size:0.72rem;color:var(--muted);margin-bottom:10px;">
+                  Klasse ${esc(order.klasse)}&nbsp;&nbsp;·&nbsp;&nbsp;${esc(order.email)}
+                </div>
+                <p style="font-size:0.85rem;color:#504e4b;line-height:1.65;white-space:pre-wrap;word-break:break-word;">${esc(order.desc)}</p>
+              </div>
+              <button class="btn-del" onclick="deleteOrder('${order.id}')" title="Auftrag löschen">✕</button>
+            </div>
+          `;
+          list.appendChild(div);
+        });
+      }
+      updateStats();
+    }
+
+    function submitOrder() {
+      const name  = document.getElementById('f-name').value.trim();
+      const klass = document.getElementById('f-class').value.trim();
+      const email = document.getElementById('f-email').value.trim();
+      const type  = document.getElementById('f-type').value;
+      const desc  = document.getElementById('f-desc').value.trim();
+      const errEl = document.getElementById('form-error');
+
+      const errors = [];
+      if (!name)  errors.push('Name fehlt.');
+      if (!klass) errors.push('Klasse fehlt.');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Gültige E-Mail-Adresse erforderlich.');
+      if (!type)  errors.push('Bitte einen Typ auswählen.');
+      if (!desc)  errors.push('Beschreibung fehlt.');
+
+      if (errors.length) {
+        errEl.innerHTML = errors.map(e => `<span>• ${e}</span>`).join('<br>');
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+
+      const orders = getOrders();
+      orders.push({ id: crypto.randomUUID(), ts: Date.now(), name, klasse: klass, email, type, desc });
+      saveOrders(orders);
+
+      // Send via email
+      const typeLabel = 'Druckauftrag';
+      const subject   = encodeURIComponent(`[Kreativlabor] ${typeLabel} von ${name} (Klasse ${klass})`);
+      const body      = encodeURIComponent(
+        `Neuer ${typeLabel} eingegangen:\n\n` +
+        `Name:    ${name}\n` +
+        `Klasse:  ${klass}\n` +
+        `E-Mail:  ${email}\n` +
+        `Typ:     ${typeLabel}\n` +
+        `Datum:   ${new Date().toLocaleString('de-DE')}\n\n` +
+        `--- Beschreibung ---\n${desc}`
+      );
+      window.location.href = `mailto:paul.junge@egn-noh.de?subject=${subject}&body=${body}`;
+
+      ['f-name','f-class','f-email','f-desc'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('desc-label').textContent = 'Projektbeschreibung';
+      document.getElementById('f-desc').placeholder = 'Material, Abmessungen, Farbe, Stückzahl, besondere Anforderungen …';
+      clearImage({ stopPropagation: () => {} });
+
+      renderOrders();
+      showToast('Auftrag eingereicht — E-Mail wird geöffnet.');
+      if (window.innerWidth < 1024)
+        document.getElementById('order-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function deleteOrder(id) {
+      saveOrders(getOrders().filter(o => o.id !== id));
+      renderOrders();
+      showToast('Auftrag gelöscht.');
+    }
+
+    function clearAll() {
+      if (!getOrders().length) { showToast('Keine Aufträge vorhanden.', 'warn'); return; }
+      if (!confirm('Wirklich alle Aufträge löschen?\nDiese Aktion kann nicht rückgängig gemacht werden.')) return;
+      saveOrders([]);
+      renderOrders();
+      showToast('Alle Aufträge wurden gelöscht.');
+    }
+
+
+
+    // ── Image upload ──────────────────────────────────────
+    let imageBase64 = null;
+
+    function handleFileSelect(file) {
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { alert('Bild zu groß (max. 5 MB).'); return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        imageBase64 = e.target.result;
+        document.getElementById('dz-img').src = imageBase64;
+        document.getElementById('dz-name').textContent = file.name;
+        document.getElementById('dz-placeholder').style.display = 'none';
+        document.getElementById('dz-preview').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleDrop(e) {
+      e.preventDefault();
+      document.getElementById('drop-zone').classList.remove('dz-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) handleFileSelect(file);
+    }
+
+    function clearImage(e) {
+      e.stopPropagation();
+      imageBase64 = null;
+      document.getElementById('f-image').value = '';
+      document.getElementById('dz-preview').style.display = 'none';
+      document.getElementById('dz-placeholder').style.display = 'block';
+    }
+
+    // ── AI sketch panel ───────────────────────────────────
+    let aiOpen = false;
+
+    function toggleAI() {
+      aiOpen = !aiOpen;
+      document.getElementById('ai-panel').style.display = aiOpen ? 'block' : 'none';
+      document.getElementById('ai-chevron').style.transform = aiOpen ? 'rotate(180deg)' : '';
+    }
+
+    async function generateSketch() {
+      const prompt = document.getElementById('ai-prompt').value.trim();
+      if (!prompt) {
+        document.getElementById('ai-error').textContent = 'Bitte eine Idee eingeben.';
+        document.getElementById('ai-error').style.display = 'block';
+        return;
+      }
+      document.getElementById('ai-error').style.display = 'none';
+      document.getElementById('ai-result').style.display = 'none';
+      document.getElementById('ai-spinner').style.display = 'inline';
+      document.getElementById('ai-btn-text').textContent = 'Wird generiert …';
+      document.getElementById('ai-btn').disabled = true;
+
+      try {
+        const res = await fetch('https://api.anthropic.com/v1/messages', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 1000,
+            system: `Du bist ein Designberater für ein Schüler-Kreativlabor, das Alltagsprobleme mit 3D-Druck löst.
+Erstelle zu jeder Idee einen klaren, strukturierten Skizzenvorschlag auf Deutsch.
+Gliedere die Antwort immer in diese fünf Abschnitte (mit Emoji-Symbol vorangestellt):
+📐 Form & Maße — Grundform und geschätzte Abmessungen
+⚙️ Funktionsdetails — Löcher, Halterungen, Clips, Gewinde etc.
+🎨 Oberfläche & Wandstärke — Wandstärke, Infill-Empfehlung
+🧱 Material — Empfohlenes Filament mit kurzer Begründung
+🖨️ Druckhinweise — Ausrichtung auf dem Drucker, Supports nötig?
+Sei konkret und praxisnah. Kein Einleitungssatz.`,
+            messages: [{ role: 'user', content: `Skizzenvorschlag für: ${prompt}` }]
+          })
+        });
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        const text = data.content.map(b => b.text || '').join('');
+        document.getElementById('ai-output').textContent = text;
+        document.getElementById('ai-result').style.display = 'block';
+      } catch {
+        document.getElementById('ai-error').textContent = 'Fehler beim Generieren. Bitte versuche es erneut.';
+        document.getElementById('ai-error').style.display = 'block';
+      } finally {
+        document.getElementById('ai-spinner').style.display = 'none';
+        document.getElementById('ai-btn-text').textContent = 'Skizzenvorschlag erstellen';
+        document.getElementById('ai-btn').disabled = false;
+      }
+    }
+
+    function copySketch() {
+      navigator.clipboard.writeText(document.getElementById('ai-output').textContent).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.textContent = '✓ Kopiert';
+        setTimeout(() => { btn.textContent = 'Kopieren'; }, 2000);
+      });
+    }
+
+    function useSketchAsDesc() {
+      document.getElementById('f-desc').value = document.getElementById('ai-output').textContent;
+      document.getElementById('ai-panel').style.display = 'none';
+      aiOpen = false;
+      document.getElementById('ai-chevron').style.transform = '';
+      document.getElementById('f-desc').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    // ── Tab switching ─────────────────────────────────────
+    function switchTab(tab) {
+      document.getElementById('panel-idea').style.display = tab === 'idea' ? 'block' : 'none';
+      document.getElementById('panel-stl').style.display  = tab === 'stl'  ? 'block' : 'none';
+      document.getElementById('tab-idea').classList.toggle('active', tab === 'idea');
+      document.getElementById('tab-stl').classList.toggle('active',  tab === 'stl');
+    }
+
+    // ── STL file handling ─────────────────────────────────
+    let stlFile = null;
+
+    function handleStlSelect(file) {
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith('.stl')) { alert('Bitte nur STL-Dateien hochladen.'); return; }
+      if (file.size > 50 * 1024 * 1024) { alert('Datei zu groß (max. 50 MB).'); return; }
+      stlFile = file;
+      document.getElementById('stl-filename').textContent = file.name;
+      document.getElementById('stl-filesize').textContent = (file.size / 1024).toFixed(0) + ' KB';
+      document.getElementById('stl-dz-placeholder').style.display = 'none';
+      document.getElementById('stl-dz-preview').style.display = 'block';
+      // Animate progress bar as visual feedback
+      const bar = document.getElementById('stl-progress');
+      bar.style.width = '0%';
+      setTimeout(() => { bar.style.width = '100%'; }, 50);
+    }
+
+    function handleStlDrop(e) {
+      e.preventDefault();
+      document.getElementById('stl-drop-zone').classList.remove('dz-over');
+      const file = e.dataTransfer.files[0];
+      if (file) handleStlSelect(file);
+    }
+
+    function clearStlFile(e) {
+      e.stopPropagation();
+      stlFile = null;
+      document.getElementById('stl-file-input').value = '';
+      document.getElementById('stl-dz-preview').style.display = 'none';
+      document.getElementById('stl-dz-placeholder').style.display = 'block';
+    }
+
+    function submitStlOrder() {
+      const name    = document.getElementById('stl-name').value.trim();
+      const klass   = document.getElementById('stl-class').value.trim();
+      const email   = document.getElementById('stl-email').value.trim();
+      const mat     = document.getElementById('stl-material').value;
+      const color   = document.getElementById('stl-color').value.trim();
+      const count   = document.getElementById('stl-count').value.trim();
+      const infill  = document.getElementById('stl-infill').value;
+      const notes   = document.getElementById('stl-notes').value.trim();
+      const errEl   = document.getElementById('stl-form-error');
+
+      const errors = [];
+      if (!name)  errors.push('Name fehlt.');
+      if (!klass) errors.push('Klasse fehlt.');
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.push('Gültige E-Mail-Adresse erforderlich.');
+      if (!stlFile) errors.push('Bitte eine STL-Datei auswählen.');
+      if (!mat)   errors.push('Bitte ein Material wählen.');
+
+      if (errors.length) {
+        errEl.innerHTML = errors.map(e => `<span>• ${e}</span>`).join('<br>');
+        errEl.style.display = 'block';
+        return;
+      }
+      errEl.style.display = 'none';
+
+      // Save to orders list
+      const orders = getOrders();
+      orders.push({
+        id: crypto.randomUUID(), ts: Date.now(),
+        name, klasse: klass, email, type: 'stl',
+        desc: `STL: ${stlFile.name} | Material: ${mat} | Farbe: ${color||'–'} | Stück: ${count} | Infill: ${infill}%${notes ? '\n' + notes : ''}`
+      });
+      saveOrders(orders);
+
+      // Open mailto
+      const subject = encodeURIComponent(`[Kreativlabor] STL-Druckauftrag von ${name} (Klasse ${klass})`);
+      const body    = encodeURIComponent(
+        `Neuer STL-Druckauftrag eingegangen:\n\n` +
+        `Name:      ${name}\n` +
+        `Klasse:    ${klass}\n` +
+        `E-Mail:    ${email}\n` +
+        `Dateiname: ${stlFile.name}\n` +
+        `Material:  ${mat}\n` +
+        `Farbe:     ${color || '–'}\n` +
+        `Stückzahl: ${count}\n` +
+        `Infill:    ${infill} %\n` +
+        `Datum:     ${new Date().toLocaleString('de-DE')}\n\n` +
+        (notes ? `--- Anmerkungen ---\n${notes}\n\n` : '') +
+        `Bitte STL-Datei per USB-Stick oder separat einreichen.`
+      );
+      window.location.href = `mailto:paul.junge@egn-noh.de?subject=${subject}&body=${body}`;
+
+      // Reset form
+      ['stl-name','stl-class','stl-email','stl-color','stl-notes'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('stl-material').value = '';
+      document.getElementById('stl-infill').value = '20';
+      document.getElementById('stl-count').value = '1';
+      clearStlFile({ stopPropagation: () => {} });
+
+      renderOrders();
+      showToast('STL-Auftrag eingereicht — E-Mail wird geöffnet.');
+    }
+
+    renderOrders();
+  </script>
+</body>
+</html>
